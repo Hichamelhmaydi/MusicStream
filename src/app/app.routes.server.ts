@@ -1,8 +1,10 @@
-import { RenderMode, ServerRoute } from '@angular/ssr';
+import { Routes } from '@angular/router';
 
-export const serverRoutes: ServerRoute[] = [
-  {
-    path: '**',
-    renderMode: RenderMode.Prerender
-  }
+export const routes: Routes = [
+{
+  path: 'track/:id',
+  loadComponent: () =>
+    import('./modules/track-detail/track-detail')
+      .then(c => c.TrackDetail)
+}
 ];
