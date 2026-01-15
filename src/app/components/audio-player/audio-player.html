@@ -1,1 +1,132 @@
-<p>audio-player works!</p>
+<div class="fixed bottom-0 left-0 right-0 bg-gray-900 text-white shadow-lg border-t border-gray-700">
+  <div class="container mx-auto px-4 py-3">
+    <div class="flex items-center justify-between mb-3">
+      <div class="flex items-center space-x-4 flex-1">
+        @if (currentTrack()?.coverUrl) {
+          <img [src]="currentTrack()?.coverUrl" 
+               [alt]="currentTrack()?.title"
+               class="w-12 h-12 rounded-lg object-cover">
+        } @else {
+          <div class="w-12 h-12 rounded-lg bg-purple-600 flex items-center justify-center">
+            <i class="fas fa-music text-white"></i>
+          </div>
+        }
+        
+        <div class="flex-1 min-w-0">
+          <h4 class="font-semibold truncate">{{ currentTrack()?.title || 'Aucune lecture' }}</h4>
+          <p class="text-sm text-gray-400 truncate">{{ currentTrack()?.artist || '-' }}</p>
+        </div>
+        
+        <div class="hidden md:block text-sm text-gray-400">
+          {{ currentTime() | formatDuration }} / {{ duration() | formatDuration }}
+        </div>
+      </div>
+    </div>
+
+    <div class="mb-3">
+      <input type="range" 
+             min="0" 
+             [max]="duration()"
+             [value]="currentTime()"
+             (input)="seek($event)"
+             class="w-full h-1 bg-gray-700 rounded-lg appearance-none cursor-pointer"
+             [style.background]="'linear-gradient(to right, #8B5CF6 ' + getProgressPercentage() + '%, #374151 ' + getProgressPercentage() + '%)'">
+    </div>
+
+    <div class="flex items-center justify-between">
+      <div class="flex items-center space-x-4">
+        <button (click)="previous()" 
+                [disabled]="!currentTrack()"
+                class="p-2 rounded-full hover:bg-gray-800 disabled:opacity-50">
+          <i class="fas fa-step-backward"></i>
+        </button>
+        
+        <button (click)="togglePlay()" 
+                [disabled]="!currentTrack()"
+                class="p-3 bg-purple-600 rounded-full hover:bg-purple-700 disabled:opacity-50">
+          @if (playerState() === 'playing') {
+            <i class="fas fa-pause"></i>
+          } @else {
+            <i class="fas fa-play"></i>
+          }
+        </button>
+        
+        <button (click)="next()" 
+                [disabled]="!currentTrack()"
+                class="p-2 rounded-full hover:bg-gray-800 disabled:opacity-50">
+          <i class="fas fa-step-forward"></i>
+        </button>
+        
+        <button (click)="stop()" 
+                [disabled]="!currentTrack() || playerState() === 'stopped'"
+                class="p-2 rounded-full hover:bg-gray-800 disabled:opacity-50">
+          <i class="fas fa-stop"></i>
+        </button>
+      </div>
+
+      <div class="hidden md:flex items-center space-x-4">
+        <div class="relative">
+          <button (click)="showPlaybackRateMenu = !showPlaybackRateMenu"
+                  class="px-3 py-1 text-sm bg-gray-800 rounded-lg hover:bg-gray-700">
+            {{ audioService.playbackRate() }}x
+          </button>
+          
+          @if (showPlaybackRateMenu) {
+            <div class="absolute bottom-full mb-2 left-0 bg-gray-800 rounded-lg shadow-lg z-10">
+              @for (rate of playbackRates; track rate) {
+                <button (click)="setPlaybackRate(rate)"
+                        class="block w-full px-4 py-2 text-sm hover:bg-gray-700 first:rounded-t-lg last:rounded-b-lg">
+                  {{ rate }}x
+                </button>
+              }
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="flex items-center space-x-4">
+        <div class="hidden md:flex items-center space-x-2">
+          <button (click)="toggleMute()"
+                  class="p-2 rounded-full hover:bg-gray-800">
+            @if (isMuted() || volume() === 0) {
+              <i class="fas fa-volume-mute"></i>
+            } @else if (volume() < 0.5) {
+              <i class="fas fa-volume-down"></i>
+            } @else {
+              <i class="fas fa-volume-up"></i>
+            }
+          </button>
+          
+          <div class="w-32">
+            <input type="range"
+                   min="0"
+                   max="1"
+                   step="0.01"
+                   [value]="volume()"
+                   (input)="changeVolume($event)"
+                   class="w-full h-1 bg-gray-700 rounded-lg appearance-none cursor-pointer">
+          </div>
+        </div>
+        
+        <div class="md:hidden">
+          <button (click)="showVolumeSlider = !showVolumeSlider"
+                  class="p-2 rounded-full hover:bg-gray-800">
+            <i class="fas fa-volume-up"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    @if (showVolumeSlider) {
+      <div class="mt-3 md:hidden">
+        <input type="range"
+               min="0"
+               max="1"
+               step="0.01"
+               [value]="volume()"
+               (input)="changeVolume($event)"
+               class="w-full h-1 bg-gray-700 rounded-lg appearance-none cursor-pointer">
+      </div>
+    }
+  </div>
+</div>

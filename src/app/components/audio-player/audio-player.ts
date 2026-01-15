@@ -12,7 +12,7 @@ import { FormatDurationPipe } from '../../pipes/format-duration-pipe';
   styleUrls: ['./audio-player.scss']
 })
 export class AudioPlayerComponent {
-  private audioService = inject(AudioPlayerService);
+  public audioService = inject(AudioPlayerService);
   
   currentTrack = this.audioService.currentTrack;
   playerState = this.audioService.playerState;
