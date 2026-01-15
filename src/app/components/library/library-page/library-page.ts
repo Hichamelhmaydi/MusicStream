@@ -5,13 +5,14 @@ import { RouterLink } from '@angular/router';
 import { TrackService } from '../../../services/track';
 import { AudioPlayerService } from '../../../services/audio-player';
 import { TrackForm } from '../../track-form/track-form';
-import { TrackList } from '../../track-list/track-list';
+import { TrackListComponent } from '../../track-list/track-list';
 import { FilterTracksPipe } from '../../../pipes/filter-tracks-pipe';
+
 
 @Component({
   selector: 'ms-library-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, TrackForm, TrackList, FilterTracksPipe],
+  imports: [CommonModule, FormsModule, RouterLink, TrackForm, TrackListComponent, FilterTracksPipe],
   templateUrl: './library-page.html'
 })
 export class LibraryPageComponent {
