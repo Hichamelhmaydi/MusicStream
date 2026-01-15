@@ -1,1 +1,154 @@
-<p>library-page works!</p>
+<div class="min-h-screen bg-gradient-to-b from-gray-900 to-gray-800 text-white p-4 md:p-8">
+  <div class="container mx-auto">
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+      <div>
+        <h1 class="text-3xl md:text-4xl font-bold mb-2">🎵 MusicStream</h1>
+        <p class="text-gray-400">Votre bibliothèque musicale personnelle</p>
+      </div>
+      
+      <div class="flex items-center space-x-3">
+        <button (click)="refreshTracks()"
+                class="px-4 py-2 bg-gray-700 rounded-lg hover:bg-gray-600 transition-colors">
+          <i class="fas fa-sync-alt mr-2"></i>Actualiser
+        </button>
+        <button (click)="showAddForm.set(true)"
+                class="px-4 py-2 bg-purple-600 rounded-lg hover:bg-purple-700 transition-colors">
+          <i class="fas fa-plus mr-2"></i>Ajouter une musique
+        </button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+      <div class="glass-card rounded-xl p-6">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-gray-400 text-sm">Total des morceaux</p>
+            <p class="text-3xl font-bold">{{ getTrackCount() }}</p>
+          </div>
+          <i class="fas fa-music text-3xl text-purple-500"></i>
+        </div>
+      </div>
+      
+      <div class="glass-card rounded-xl p-6">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-gray-400 text-sm">Durée totale</p>
+            <p class="text-3xl font-bold">{{ formatDuration(getTotalDuration()) }}</p>
+          </div>
+          <i class="fas fa-clock text-3xl text-green-500"></i>
+        </div>
+      </div>
+      
+      <div class="glass-card rounded-xl p-6">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-gray-400 text-sm">Genres</p>
+            <p class="text-3xl font-bold">{{ genres().length }}</p>
+          </div>
+          <i class="fas fa-tags text-3xl text-blue-500"></i>
+        </div>
+      </div>
+    </div>
+
+    <div class="glass-card rounded-xl p-6 mb-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div class="md:col-span-2">
+          <div class="relative">
+            <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+            <input type="text"
+                   [value]="searchTerm()"
+                   (input)="onSearchChange($event)"
+                   placeholder="Rechercher par titre, artiste..."
+                   class="w-full pl-10 pr-4 py-3 bg-gray-800 rounded-lg border border-gray-700 focus:border-purple-500 focus:outline-none">
+          </div>
+        </div>
+
+        <div>
+          <select [value]="selectedGenre()"
+                  (change)="onGenreChange($event)"
+                  class="w-full px-4 py-3 bg-gray-800 rounded-lg border border-gray-700 focus:border-purple-500 focus:outline-none">
+            <option value="">Tous les genres</option>
+            @for (genre of genres(); track genre) {
+              <option [value]="genre">{{ genre }}</option>
+            }
+          </select>
+        </div>
+
+        <div>
+          <select [value]="selectedArtist()"
+                  (change)="onArtistChange($event)"
+                  class="w-full px-4 py-3 bg-gray-800 rounded-lg border border-gray-700 focus:border-purple-500 focus:outline-none">
+            <option value="">Tous les artistes</option>
+            @for (artist of artists(); track artist) {
+              <option [value]="artist">{{ artist }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      @if (searchTerm() || selectedGenre() || selectedArtist()) {
+        <div class="mt-4">
+          <button (click)="clearFilters()"
+                  class="text-sm text-gray-400 hover:text-white flex items-center">
+            <i class="fas fa-times mr-2"></i>Effacer tous les filtres
+          </button>
+        </div>
+      }
+    </div>
+
+    @if (state() === 'loading') {
+      <div class="text-center py-12">
+        <div class="inline-block animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-purple-500 mb-4"></div>
+        <p class="text-gray-400">Chargement de votre bibliothèque...</p>
+      </div>
+    }
+
+    @if (state() === 'error') {
+      <div class="text-center py-12">
+        <i class="fas fa-exclamation-triangle text-4xl text-red-500 mb-4"></i>
+        <p class="text-gray-400">Erreur lors du chargement des musiques</p>
+        <button (click)="refreshTracks()"
+                class="mt-4 px-4 py-2 bg-red-600 rounded-lg hover:bg-red-700 transition-colors">
+          Réessayer
+        </button>
+      </div>
+    }
+
+    @if (state() === 'success') {
+      <app-track-list [tracks]="tracks()"
+                     (play)="playTrack($event)"
+                     (delete)="deleteTrack($event)">
+      </app-track-list>
+    }
+
+    @if (state() === 'success' && tracks().length === 0) {
+      <div class="text-center py-12 glass-card rounded-xl">
+        <i class="fas fa-music text-5xl text-gray-600 mb-4"></i>
+        <h3 class="text-xl font-semibold mb-2">Bibliothèque vide</h3>
+        <p class="text-gray-400 mb-6">Commencez par ajouter vos premières musiques</p>
+        <button (click)="showAddForm.set(true)"
+                class="px-6 py-3 bg-purple-600 rounded-lg hover:bg-purple-700 transition-colors">
+          <i class="fas fa-plus mr-2"></i>Ajouter une musique
+        </button>
+      </div>
+    }
+  </div>
+
+  @if (showAddForm()) {
+    <div class="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center p-4 z-50">
+      <div class="bg-gray-800 rounded-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+        <div class="p-6">
+          <div class="flex justify-between items-center mb-6">
+            <h2 class="text-2xl font-bold">Ajouter une nouvelle musique</h2>
+            <button (click)="showAddForm.set(false)"
+                    class="p-2 hover:bg-gray-700 rounded-lg">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+          
+          <app-track-form (close)="showAddForm.set(false)"></app-track-form>
+        </div>
+      </div>
+    </div>
+  }
+</div>
