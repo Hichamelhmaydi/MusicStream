@@ -74,7 +74,14 @@ async addTrack(
   audioFile: File,
   metadata: Omit<
     Track,
-    'id' | 'audioBlob' | 'coverImage' | 'size' | 'format' | 'audioUrl' | 'coverUrl'
+    'id'
+    | 'audioBlob'
+    | 'coverImage'
+    | 'size'
+    | 'format'
+    | 'audioUrl'
+    | 'coverUrl'
+    | 'addedDate'  
   >,
   coverFile?: File
 ): Promise<void> {
