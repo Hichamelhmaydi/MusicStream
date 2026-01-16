@@ -1,1 +1,268 @@
-<p>track-detail-page works!</p>
+<div class="min-h-screen bg-gradient-to-b from-gray-900 to-gray-800 text-white">
+  <div class="container mx-auto px-4 py-6">
+    <button [routerLink]="['/library']"
+            class="inline-flex items-center text-gray-400 hover:text-white transition-colors mb-6">
+      <i class="fas fa-arrow-left mr-2"></i>
+      Retour à la bibliothèque
+    </button>
+  </div>
+
+  <div class="container mx-auto px-4 pb-24">
+    @if (isLoading()) {
+      <div class="text-center py-12">
+        <div class="inline-block animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-purple-500 mb-4"></div>
+        <p class="text-gray-400">Chargement de la musique...</p>
+      </div>
+    }
+
+    @if (error()) {
+      <div class="text-center py-12">
+        <i class="fas fa-exclamation-triangle text-5xl text-red-500 mb-4"></i>
+        <h2 class="text-2xl font-bold mb-2">Musique non trouvée</h2>
+        <p class="text-gray-400 mb-6">{{ error() }}</p>
+        <button [routerLink]="['/library']"
+                class="px-6 py-3 bg-purple-600 rounded-lg hover:bg-purple-700 transition-colors">
+          Retour à la bibliothèque
+        </button>
+      </div>
+    }
+
+    @if (track() && !isLoading() && !error()) {
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div class="lg:col-span-2">
+          <div class="glass-card rounded-2xl p-8 mb-8">
+            <div class="flex flex-col md:flex-row gap-8">
+              <div class="flex-shrink-0">
+                <img [src]="getCoverImage()"
+                     [alt]="track()?.title"
+                     class="w-48 h-48 md:w-64 md:h-64 rounded-2xl object-cover shadow-2xl">
+              </div>
+
+              <div class="flex-1">
+                <div class="flex justify-between items-start mb-4">
+                  <div>
+                    <p class="text-purple-400 font-semibold mb-2">MUSIQUE</p>
+                    
+                    @if (isEditing()) {
+                      <input type="text"
+                             formControlName="title"
+                             class="text-4xl md:text-5xl font-bold bg-transparent border-b border-gray-600 focus:border-purple-500 focus:outline-none w-full mb-2">
+                      @if (title?.invalid && title?.touched) {
+                        <p class="text-red-400 text-sm">{{ title?.errors?.['required'] ? 'Titre requis' : 'Max 50 caractères' }}</p>
+                      }
+                    } @else {
+                      <h1 class="text-4xl md:text-5xl font-bold mb-2">{{ track()?.title }}</h1>
+                    }
+                    
+                    @if (isEditing()) {
+                      <input type="text"
+                             formControlName="artist"
+                             class="text-2xl text-gray-300 bg-transparent border-b border-gray-600 focus:border-purple-500 focus:outline-none w-full">
+                      @if (artist?.invalid && artist?.touched) {
+                        <p class="text-red-400 text-sm">Artiste requis</p>
+                      }
+                    } @else {
+                      <p class="text-2xl text-gray-300">{{ track()?.artist }}</p>
+                    }
+                  </div>
+
+                  <div class="flex space-x-2">
+                    @if (isEditing()) {
+                      <button (click)="cancelEditing()"
+                              class="p-3 bg-gray-700 rounded-full hover:bg-gray-600 transition-colors">
+                        <i class="fas fa-times"></i>
+                      </button>
+                      <button (click)="saveChanges()"
+                              [disabled]="editForm.invalid || isUpdating()"
+                              class="p-3 bg-green-600 rounded-full hover:bg-green-700 transition-colors disabled:opacity-50">
+                        @if (isUpdating()) {
+                          <i class="fas fa-spinner fa-spin"></i>
+                        } @else {
+                          <i class="fas fa-check"></i>
+                        }
+                      </button>
+                    } @else {
+                      <button (click)="playTrack()"
+                              [disabled]="isCurrentTrackPlaying()"
+                              class="p-4 bg-purple-600 rounded-full hover:bg-purple-700 transition-colors disabled:opacity-50">
+                        @if (isCurrentTrackPlaying()) {
+                          <i class="fas fa-pause text-xl"></i>
+                        } @else {
+                          <i class="fas fa-play text-xl"></i>
+                        }
+                      </button>
+                      <button (click)="startEditing()"
+                              class="p-3 bg-gray-700 rounded-full hover:bg-gray-600 transition-colors">
+                        <i class="fas fa-edit"></i>
+                      </button>
+                      <button (click)="deleteTrack()"
+                              class="p-3 bg-red-600 rounded-full hover:bg-red-700 transition-colors">
+                        <i class="fas fa-trash"></i>
+                      </button>
+                    }
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                  <div class="bg-gray-800/50 rounded-lg p-3">
+                    <p class="text-sm text-gray-400">Genre</p>
+                    @if (isEditing()) {
+                      <select formControlName="genre"
+                              class="bg-transparent w-full focus:outline-none">
+                        <option value="" disabled>Sélectionnez un genre</option>
+                        @for (genre of genres; track genre) {
+                          <option [value]="genre">{{ genre }}</option>
+                        }
+                      </select>
+                      @if (genre?.invalid && genre?.touched) {
+                        <p class="text-red-400 text-sm">Genre requis</p>
+                      }
+                    } @else {
+                      <p class="font-semibold">{{ track()?.genre }}</p>
+                    }
+                  </div>
+                  
+                  <div class="bg-gray-800/50 rounded-lg p-3">
+                    <p class="text-sm text-gray-400">Durée</p>
+                <p class="font-semibold">{{ track()?.duration || 0 | formatDuration }}</p>
+                  </div>
+                  
+                  <div class="bg-gray-800/50 rounded-lg p-3">
+                    <p class="text-sm text-gray-400">Taille</p>
+                    <p class="font-semibold">{{ track()?.size || 0 | fileSize }}</p>
+                  </div>
+                  
+                  <div class="bg-gray-800/50 rounded-lg p-3">
+                    <p class="text-sm text-gray-400">Ajouté le</p>
+                    <p class="font-semibold">{{ track()?.addedDate ? formatDate(track()!.addedDate) : '-' }}</p>
+                  </div>
+                </div>
+
+                <div class="mb-6">
+                  <p class="text-sm text-gray-400 mb-2">Description</p>
+                  @if (isEditing()) {
+                    <textarea formControlName="description"
+                              rows="3"
+                              class="w-full bg-gray-800/50 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-purple-500 resize-none">
+                    </textarea>
+                    <div class="flex justify-between mt-1">
+                      <p class="text-sm text-gray-400">{{ description?.value?.length || 0 }}/200 caractères</p>
+                      @if (description?.invalid && description?.touched) {
+                        <p class="text-sm text-red-400">Max 200 caractères</p>
+                      }
+                    </div>
+                  } @else {
+                    <p class="text-gray-300 whitespace-pre-line">
+                      {{ track()?.description || 'Aucune description' }}
+                    </p>
+                  }
+                </div>
+
+                @if (isCurrentTrackPlaying()) {
+                  <div class="mt-6">
+                    <div class="h-1 bg-gray-700 rounded-full overflow-hidden">
+                      <div class="h-full bg-purple-500 transition-all duration-300"
+                           [style.width.%]="getProgressPercentage()"></div>
+                    </div>
+                    <div class="flex justify-between text-sm text-gray-400 mt-2">
+                      <span>{{ audioService.getCurrentTimeFormatted() }}</span>
+                      <span>{{ audioService.getDurationFormatted() }}</span>
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-8 mb-8">
+            <h3 class="text-xl font-bold mb-4">Lecteur</h3>
+            <div class="space-y-4">
+                <audio
+                [src]="track()?.audioUrl"
+                controls
+                class="w-full rounded-lg"
+                (play)="playTrack()">
+                </audio>
+
+              <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <button (click)="audioService.previous()"
+                        class="p-3 bg-gray-800 rounded-lg hover:bg-gray-700 transition-colors flex items-center justify-center">
+                  <i class="fas fa-step-backward mr-2"></i>Précédent
+                </button>
+                <button (click)="playTrack()"
+                        class="p-3 bg-purple-600 rounded-lg hover:bg-purple-700 transition-colors flex items-center justify-center">
+                  @if (isCurrentTrackPlaying()) {
+                    <i class="fas fa-pause mr-2"></i>Pause
+                  } @else {
+                    <i class="fas fa-play mr-2"></i>Lire
+                  }
+                </button>
+                <button (click)="audioService.next()"
+                        class="p-3 bg-gray-800 rounded-lg hover:bg-gray-700 transition-colors flex items-center justify-center">
+                  <i class="fas fa-step-forward mr-2"></i>Suivant
+                </button>
+                <button (click)="audioService.stop()"
+                        class="p-3 bg-red-600 rounded-lg hover:bg-red-700 transition-colors flex items-center justify-center">
+                  <i class="fas fa-stop mr-2"></i>Stop
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="glass-card rounded-2xl p-6 mb-8">
+            <h3 class="text-xl font-bold mb-4">Musiques similaires</h3>
+            
+            @if (relatedTracks().length > 0) {
+              <div class="space-y-4">
+                @for (relatedTrack of relatedTracks(); track relatedTrack.id) {
+                  <div (click)="playRelatedTrack(relatedTrack)"
+                       class="flex items-center p-3 bg-gray-800/50 rounded-lg hover:bg-gray-800 cursor-pointer transition-colors">
+                    <img [src]="relatedTrack.coverUrl || 'assets/default-cover.png'"
+                         [alt]="relatedTrack.title"
+                         class="w-12 h-12 rounded-lg object-cover mr-3">
+                    
+                    <div class="flex-1 min-w-0">
+                      <p class="font-semibold truncate">{{ relatedTrack.title }}</p>
+                      <p class="text-sm text-gray-400 truncate">{{ relatedTrack.artist }}</p>
+                    </div>
+                    
+                    <div class="text-sm text-gray-400">
+                      {{ relatedTrack.duration | formatDuration }}
+                    </div>
+                  </div>
+                }
+              </div>
+            } @else {
+              <p class="text-gray-400 text-center py-4">Aucune musique similaire</p>
+            }
+          </div>
+
+          <div class="glass-card rounded-2xl p-6">
+            <h3 class="text-xl font-bold mb-4">Informations techniques</h3>
+            <div class="space-y-3">
+              <div class="flex justify-between">
+                <span class="text-gray-400">Format</span>
+                    <span class="font-semibold">{{track()?.format ? (track()!.format.split('/')[1]?.toUpperCase() || 'INCONNU'): 'INCONNU'}}</span>
+
+              </div>
+              <div class="flex justify-between">
+                <span class="text-gray-400">Taille fichier</span>
+                <span class="font-semibold">{{ track()?.size || 0 | fileSize }}</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-gray-400">Identifiant</span>
+                <span class="font-semibold text-sm truncate ml-2">{{ track()?.id }}</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-gray-400">Date d'ajout</span>
+                <span class="font-semibold">{{ track()?.addedDate ? formatDate(track()!.addedDate) : '-' }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+</div>
