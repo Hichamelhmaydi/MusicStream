@@ -1,12 +1,15 @@
-import { Component, signal } from '@angular/core';
+import { Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { AudioPlayerComponent } from './components/audio-player/audio-player';
 
 @Component({
-  selector: 'app-root',
-  imports: [RouterOutlet],
-  templateUrl: './app.html',
-  styleUrl: './app.css'
+  selector: 'ms-root',
+  standalone: true,
+  imports: [RouterOutlet, AudioPlayerComponent],
+  template: `
+    <router-outlet></router-outlet>
+    <ms-audio-player></ms-audio-player>
+  `,
+  styles: []
 })
-export class App {
-  protected readonly title = signal('MusicStream');
-}
+export class AppComponent {}
