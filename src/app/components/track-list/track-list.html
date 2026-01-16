@@ -1,1 +1,65 @@
-<p>track-list works!</p>
+<div class="grid grid-cols-1 gap-3">
+  @for (track of tracks; track track.id) {
+    <div class="group glass-card rounded-xl p-4 hover:bg-white/5 transition-all duration-200 cursor-pointer"
+         [routerLink]="['/track', track.id]">
+      <div class="flex items-center space-x-4">
+   
+        <div class="relative">
+          <img [src]="getCoverImage(track)" 
+               [alt]="track.title"
+               class="w-16 h-16 rounded-lg object-cover">
+          
+         
+          <button (click)="onPlay($event, track)"
+                class="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity rounded-lg">
+            <i class="fas fa-play text-white text-xl"></i>
+          </button>
+        </div>
+
+     
+        <div class="flex-1 min-w-0">
+          <h3 class="font-semibold text-lg truncate">{{ track.title }}</h3>
+          <div class="flex items-center space-x-4 text-sm text-gray-400 mt-1">
+            <span class="flex items-center">
+              <i class="fas fa-user mr-1"></i>
+              {{ track.artist }}
+            </span>
+            <span class="flex items-center">
+              <i class="fas fa-tag mr-1"></i>
+              {{ track.genre }}
+            </span>
+            <span class="flex items-center">
+              <i class="fas fa-clock mr-1"></i>
+              {{ track.duration | formatDuration }}
+            </span>
+            <span class="flex items-center">
+              <i class="fas fa-database mr-1"></i>
+              {{ track.size | fileSize }}
+            </span>
+          </div>
+          
+          @if (track.description) {
+            <p class="text-gray-500 text-sm mt-2 line-clamp-2">{{ track.description }}</p>
+          }
+        </div>
+
+        <div class="flex items-center space-x-2 opacity-0 group-hover:opacity-100 transition-opacity">
+          <button (click)="onPlay($event, track)"
+                  class="p-2 bg-purple-600 rounded-lg hover:bg-purple-700">
+            <i class="fas fa-play"></i>
+          </button>
+          
+          <button [routerLink]="['/track', track.id]"
+                  class="p-2 bg-gray-700 rounded-lg hover:bg-gray-600">
+            <i class="fas fa-info-circle"></i>
+          </button>
+          
+          <button (click)="onDelete($event, track.id)"
+                  class="p-2 bg-red-600 rounded-lg hover:bg-red-700">
+            <i class="fas fa-trash"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>
