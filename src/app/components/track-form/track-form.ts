@@ -3,11 +3,12 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { TrackService } from '../../services/track';
 import { NotificationService } from '../../services/notification';
+import { FileSizePipe } from '../../pipes/file-size-pipe';
 
 @Component({
   selector: 'ms-track-form',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule,FileSizePipe],
   templateUrl: './track-form.html'
 })
 export class TrackFormComponent {
