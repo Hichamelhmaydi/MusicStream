@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TrackService } from '../../../services/track';
 import { AudioPlayerService } from '../../../services/audio-player';
-import { TrackForm } from '../../track-form/track-form';
+import { TrackFormComponent } from '../../track-form/track-form';
 import { TrackListComponent } from '../../track-list/track-list';
 import { FilterTracksPipe } from '../../../pipes/filter-tracks-pipe';
 
@@ -12,7 +12,7 @@ import { FilterTracksPipe } from '../../../pipes/filter-tracks-pipe';
 @Component({
   selector: 'ms-library-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, TrackForm, TrackListComponent, FilterTracksPipe],
+  imports: [CommonModule, FormsModule, RouterLink, TrackFormComponent, TrackListComponent, FilterTracksPipe],
   templateUrl: './library-page.html'
 })
 export class LibraryPageComponent {

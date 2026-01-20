@@ -176,20 +176,29 @@ async addTrack(
     }
   }
 
-  private calculateDuration(file: File): Promise<number> {
-    return new Promise((resolve, reject) => {
-      const audio = new Audio();
-      audio.preload = 'metadata';
-      
-      audio.onloadedmetadata = () => {
-        resolve(audio.duration);
-      };
-      
-      audio.onerror = () => {
-        reject(new Error('Impossible de calculer la durée du fichier audio'));
-      };
-      
-      audio.src = URL.createObjectURL(file);
-    });
-  }
+
+
+private calculateDuration(file: File): Promise<number> {
+  return new Promise((resolve, reject) => {
+    if (typeof Audio === 'undefined') {
+      resolve(0); 
+      return;
+    }
+
+    const audio = new Audio();
+    audio.preload = 'metadata';
+    
+    audio.onloadedmetadata = () => {
+      resolve(audio.duration);
+      URL.revokeObjectURL(audio.src); 
+    };
+    
+    audio.onerror = () => {
+      resolve(0); 
+      URL.revokeObjectURL(audio.src);
+    };
+    
+    audio.src = URL.createObjectURL(file);
+  });
+}
 }

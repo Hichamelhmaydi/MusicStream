@@ -9,7 +9,7 @@ import { FormatDurationPipe } from '../../pipes/format-duration-pipe';
   standalone: true,
   imports: [CommonModule, FormsModule, FormatDurationPipe],
   templateUrl: './audio-player.html',
-  styleUrls: ['./audio-player.scss']
+  styleUrls: ['./audio-player.css']
 })
 export class AudioPlayerComponent {
   public audioService = inject(AudioPlayerService);

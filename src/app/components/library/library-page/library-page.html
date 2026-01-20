@@ -115,10 +115,10 @@
     }
 
     @if (state() === 'success') {
-      <app-track-list [tracks]="tracks()"
+      <ms-track-list [tracks]="tracks()"
                      (play)="playTrack($event)"
                      (delete)="deleteTrack($event)">
-      </app-track-list>
+      </ms-track-list>
     }
 
     @if (state() === 'success' && tracks().length === 0) {
@@ -146,7 +146,7 @@
             </button>
           </div>
           
-          <app-track-form (close)="showAddForm.set(false)"></app-track-form>
+          <ms-track-form (close)="showAddForm.set(false)"></ms-track-form>
         </div>
       </div>
     </div>

@@ -1,4 +1,5 @@
-import { Injectable, signal, computed, effect, inject } from '@angular/core';
+import { Injectable, signal, computed, effect, inject, PLATFORM_ID } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import { Track, PlayerState } from '../modules/track.model';
 import { TrackService } from './track';
 
@@ -7,8 +8,9 @@ import { TrackService } from './track';
 })
 export class AudioPlayerService {
   private trackService = inject(TrackService);
+  private platformId = inject(PLATFORM_ID);
   
-  private audioElement = new Audio();
+  private audioElement: HTMLAudioElement | null = null;
   private playerStateSignal = signal<PlayerState>('stopped');
   private volumeSignal = signal(0.7);
   private currentTimeSignal = signal(0);
@@ -26,17 +28,22 @@ export class AudioPlayerService {
   currentTrack = this.trackService.currentTrack;
 
   constructor() {
-    this.setupAudioListeners();
-    this.setupEffects();
+    if (isPlatformBrowser(this.platformId)) {
+      this.audioElement = new Audio();
+      this.setupAudioListeners();
+      this.setupEffects();
+    }
   }
 
   private setupAudioListeners(): void {
+    if (!this.audioElement) return;
+
     this.audioElement.addEventListener('timeupdate', () => {
-      this.currentTimeSignal.set(this.audioElement.currentTime);
+      this.currentTimeSignal.set(this.audioElement!.currentTime);
     });
 
     this.audioElement.addEventListener('durationchange', () => {
-      this.durationSignal.set(this.audioElement.duration);
+      this.durationSignal.set(this.audioElement!.duration);
     });
 
     this.audioElement.addEventListener('play', () => {
@@ -70,22 +77,30 @@ export class AudioPlayerService {
 
   private setupEffects(): void {
     effect(() => {
-      this.audioElement.volume = this.volumeSignal();
+      if (this.audioElement) {
+        this.audioElement.volume = this.volumeSignal();
+      }
     });
 
     effect(() => {
-      this.audioElement.playbackRate = this.playbackRateSignal();
+      if (this.audioElement) {
+        this.audioElement.playbackRate = this.playbackRateSignal();
+      }
     });
 
     effect(() => {
-      this.audioElement.muted = this.isMutedSignal();
+      if (this.audioElement) {
+        this.audioElement.muted = this.isMutedSignal();
+      }
     });
   }
 
   play(track?: Track): void {
+    if (!this.audioElement) return;
+
     if (track) {
       if (this.currentTrack()?.id === track.id && this.playerState() === 'paused') {
-        this.audioElement.play();
+        this.audioElement.play().catch(console.error);
         return;
       }
       
@@ -96,16 +111,18 @@ export class AudioPlayerService {
         console.error('Playback error:', error);
         this.playerStateSignal.set('stopped');
       });
-    } else if (this.currentTrack()) {
-      this.audioElement.play();
+    } else if (this.currentTrack() && this.audioElement.src) {
+      this.audioElement.play().catch(console.error);
     }
   }
 
   pause(): void {
+    if (!this.audioElement) return;
     this.audioElement.pause();
   }
 
   stop(): void {
+    if (!this.audioElement) return;
     this.audioElement.pause();
     this.audioElement.currentTime = 0;
     this.playerStateSignal.set('stopped');
@@ -119,6 +136,7 @@ export class AudioPlayerService {
       const nextTrack = tracks[currentIndex + 1];
       this.play(nextTrack);
     } else if (tracks.length > 0) {
+      
       this.play(tracks[0]);
     }
   }
@@ -131,11 +149,13 @@ export class AudioPlayerService {
       const prevTrack = tracks[currentIndex - 1];
       this.play(prevTrack);
     } else if (tracks.length > 0) {
+ 
       this.play(tracks[tracks.length - 1]);
     }
   }
 
   seek(time: number): void {
+    if (!this.audioElement) return;
     this.audioElement.currentTime = time;
     this.currentTimeSignal.set(time);
   }
