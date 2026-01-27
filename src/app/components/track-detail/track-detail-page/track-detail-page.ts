@@ -1,7 +1,8 @@
-import { Component, OnInit, inject, signal, effect } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
+import { Subject, takeUntil } from 'rxjs';
 
 import { TrackService } from '../../../services/track';
 import { AudioPlayerService } from '../../../services/audio-player';
@@ -22,8 +23,8 @@ import { FileSizePipe } from '../../../pipes/file-size-pipe';
   ],
   templateUrl: './track-detail-page.html'
 })
-export class TrackDetailPageComponent implements OnInit {
-
+export class TrackDetailPageComponent implements OnInit, OnDestroy {
+  private destroy$ = new Subject<void>();
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private fb = inject(FormBuilder);
@@ -45,6 +46,18 @@ export class TrackDetailPageComponent implements OnInit {
     'Electro', 'R&B', 'Country', 'Reggae', 'Metal'
   ];
 
+  // Computed pour vérifier si le track actuel est en cours de lecture
+  isCurrentTrackPlaying = computed(() => {
+    const track = this.track();
+    const current = this.audioService.currentTrack();
+    return !!(
+      track &&
+      current &&
+      current.id === track.id &&
+      this.audioService.playerState() === 'playing'
+    );
+  });
+
   constructor() {
     this.editForm = this.fb.group({
       title: ['', [Validators.required, Validators.maxLength(50)]],
@@ -54,8 +67,7 @@ export class TrackDetailPageComponent implements OnInit {
     });
   }
 
-  
-  ngOnInit(): void {
+  async ngOnInit(): Promise<void> {
     const trackId = this.route.snapshot.paramMap.get('id');
 
     if (!trackId) {
@@ -64,32 +76,57 @@ export class TrackDetailPageComponent implements OnInit {
       return;
     }
 
-    this.trackService.loadTracks();
+    // Charger les tracks
+    await this.trackService.loadTracks();
+    
+    // Attendre un petit moment pour s'assurer que les tracks sont chargés
+    setTimeout(() => {
+      this.loadTrackData(trackId);
+    }, 100);
 
-    effect(() => {
-      const tracks = this.trackService.tracks();
-      const foundTrack = tracks.find((t: Track) => t.id === trackId);
-
-      if (foundTrack) {
-        this.track.set(foundTrack);
-        this.trackService.setCurrentTrack(foundTrack);
-        this.loadRelatedTracks(foundTrack);
-        this.isLoading.set(false);
-      } else if (tracks.length > 0) {
-        this.error.set('Musique non trouvée');
-        this.isLoading.set(false);
-      }
-    });
-
-    effect(() => {
-      const current = this.trackService.currentTrack();
-      if (current && this.track()?.id === current.id) {
-        this.track.set(current);
+    // Observer les changements de route pour recharger les données
+    this.route.paramMap.pipe(
+      takeUntil(this.destroy$)
+    ).subscribe(params => {
+      const newTrackId = params.get('id');
+      if (newTrackId && newTrackId !== this.track()?.id) {
+        this.loadTrackData(newTrackId);
       }
     });
   }
 
-  
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
+  private loadTrackData(trackId: string): void {
+    this.isLoading.set(true);
+    this.error.set(null);
+
+    const tracks = this.trackService.tracks();
+    
+    if (tracks.length === 0) {
+      // Si pas de tracks, réessayer après un court délai
+      setTimeout(() => {
+        this.loadTrackData(trackId);
+      }, 200);
+      return;
+    }
+
+    const foundTrack = tracks.find((t: Track) => t.id === trackId);
+
+    if (foundTrack) {
+      this.track.set(foundTrack);
+      this.trackService.setCurrentTrack(foundTrack);
+      this.loadRelatedTracks(foundTrack);
+      this.isLoading.set(false);
+    } else {
+      this.error.set('Musique non trouvée');
+      this.isLoading.set(false);
+    }
+  }
+
   private loadRelatedTracks(currentTrack: Track): void {
     const tracks = this.trackService.tracks();
 
@@ -105,7 +142,6 @@ export class TrackDetailPageComponent implements OnInit {
     this.relatedTracks.set(related);
   }
 
- 
   playTrack(): void {
     const track = this.track();
     if (track) {
@@ -119,18 +155,6 @@ export class TrackDetailPageComponent implements OnInit {
     this.router.navigate(['/track', track.id]);
   }
 
-  isCurrentTrackPlaying(): boolean {
-    const track = this.track();
-    const current = this.audioService.currentTrack();
-
-    return !!(
-      track &&
-      current &&
-      current.id === track.id &&
-      this.audioService.playerState() === 'playing'
-    );
-  }
-
   getProgressPercentage(): number {
     const track = this.track();
     const current = this.audioService.currentTrack();
@@ -141,7 +165,6 @@ export class TrackDetailPageComponent implements OnInit {
 
     return this.audioService.getProgressPercentage();
   }
-
 
   deleteTrack(): void {
     const track = this.track();
@@ -178,27 +201,28 @@ export class TrackDetailPageComponent implements OnInit {
     this.editForm.reset();
   }
 
-  saveChanges(): void {
+  async saveChanges(): Promise<void> {
     const track = this.track();
     if (!track || this.editForm.invalid) return;
 
     this.isUpdating.set(true);
 
-    this.trackService.updateTrack(track.id, this.editForm.value)
-      .then(() => {
-        this.notificationService.success('Modifications enregistrées');
-        this.isEditing.set(false);
-        this.editForm.reset();
-      })
-      .catch(() => {
-        this.notificationService.error('Erreur lors de la mise à jour');
-      })
-      .finally(() => {
-        this.isUpdating.set(false);
-      });
+    try {
+      await this.trackService.updateTrack(track.id, this.editForm.value);
+      this.notificationService.success('Modifications enregistrées');
+      this.isEditing.set(false);
+      this.editForm.reset();
+      
+      // Recharger le track mis à jour
+      await this.trackService.loadTracks();
+      this.loadTrackData(track.id);
+    } catch (error) {
+      this.notificationService.error('Erreur lors de la mise à jour');
+    } finally {
+      this.isUpdating.set(false);
+    }
   }
 
-  
   getCoverImage(): string {
     return this.track()?.coverUrl || 'assets/default-cover.png';
   }

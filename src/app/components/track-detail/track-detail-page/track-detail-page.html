@@ -124,7 +124,7 @@
                   
                   <div class="bg-gray-800/50 rounded-lg p-3">
                     <p class="text-sm text-gray-400">Durée</p>
-                <p class="font-semibold">{{ track()?.duration || 0 | formatDuration }}</p>
+                    <p class="font-semibold">{{ track()?.duration || 0 | formatDuration }}</p>
                   </div>
                   
                   <div class="bg-gray-800/50 rounded-lg p-3">
@@ -177,12 +177,12 @@
           <div class="glass-card rounded-2xl p-8 mb-8">
             <h3 class="text-xl font-bold mb-4">Lecteur</h3>
             <div class="space-y-4">
-                <audio
+              <audio
                 [src]="track()?.audioUrl"
                 controls
                 class="w-full rounded-lg"
                 (play)="playTrack()">
-                </audio>
+              </audio>
 
               <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <button (click)="audioService.previous()"
@@ -244,8 +244,7 @@
             <div class="space-y-3">
               <div class="flex justify-between">
                 <span class="text-gray-400">Format</span>
-                    <span class="font-semibold">{{track()?.format ? (track()!.format.split('/')[1]?.toUpperCase() || 'INCONNU'): 'INCONNU'}}</span>
-
+                <span class="font-semibold">{{track()?.format ? (track()!.format.split('/')[1]?.toUpperCase() || 'INCONNU'): 'INCONNU'}}</span>
               </div>
               <div class="flex justify-between">
                 <span class="text-gray-400">Taille fichier</span>
